@@ -124,7 +124,7 @@ export default async (request, context) => {
     }
 
     const token = await createSession(settings.secret);
-    context.cookies.set({
+    await context.cookies.set({
       name: cookieName,
       value: token,
       path: "/",
@@ -147,7 +147,7 @@ export default async (request, context) => {
 
   if (path === "/auth/logout" && request.method === "POST") {
     if (!sameOrigin(request, url)) return json({ error: "Request rejected." }, 403);
-    context.cookies.delete(cookieName);
+    await context.cookies.delete(cookieName);
     return json({ ok: true });
   }
 
