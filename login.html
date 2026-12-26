@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in | rs_visuals</title>
+<link rel="icon" href="images/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/login.js" defer></script>
+</head>
+<body>
+<header>
+  <img src="images/logo.png" alt="RS Photography logo">
+  <div><strong>rs_visuals</strong><span>Capturing moments, creating memories</span></div>
+</header>
+<main>
+  <section class="login-card">
+    <h1>Sign in</h1>
+    <form id="loginForm">
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Sign in</button>
+      <p id="loginStatus" class="auth-error" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</main>
+</body>
+</html>
