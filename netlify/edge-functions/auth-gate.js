@@ -24,8 +24,15 @@ function getSettings() {
   const username = Netlify.env.get("GALLERY_USERNAME");
   const password = Netlify.env.get("GALLERY_PASSWORD");
   const secret = Netlify.env.get("SESSION_SECRET");
-  if (!username || !password || password.length < 12 || !secret || secret.length < 32) return null;
-  return { username, password, secret };
+  const problems = [];
+  if (!username) problems.push("GALLERY_USERNAME is missing");
+  if (!password) problems.push("GALLERY_PASSWORD is missing");
+  else if (password.length < 12) problems.push("GALLERY_PASSWORD must be at least 12 characters");
+  if (!secret) problems.push("SESSION_SECRET is missing");
+  else if (secret.length < 32) problems.push("SESSION_SECRET must be at least 32 characters");
+  return problems.length
+    ? { error: `${problems.join("; ")}. Save the variables for Production and redeploy.` }
+    : { settings: { username, password, secret } };
 }
 
 function constantTimeEqual(left, right) {
@@ -104,8 +111,9 @@ export default async (request, context) => {
 
   if (path === "/auth/login" && request.method === "POST") {
     if (!sameOrigin(request, url)) return json({ error: "Request rejected." }, 403);
-    const settings = getSettings();
-    if (!settings) return json({ error: "Login service configuration is incomplete." }, 503);
+    const configuration = getSettings();
+    if (!configuration.settings) return json({ error: configuration.error }, 503);
+    const settings = configuration.settings;
     if (Number(request.headers.get("content-length") || 0) > 2048) {
       return json({ error: "Request is too large." }, 413);
     }
@@ -129,8 +137,9 @@ export default async (request, context) => {
   }
 
   if (path === "/auth/session" && request.method === "GET") {
-    const settings = getSettings();
-    if (!settings) return json({ error: "Login service configuration is incomplete." }, 503);
+    const configuration = getSettings();
+    if (!configuration.settings) return json({ error: configuration.error }, 503);
+    const settings = configuration.settings;
     return isAuthenticated(request, settings.secret)
       ? json({ authenticated: true })
       : json({ authenticated: false }, 401);
@@ -146,11 +155,12 @@ export default async (request, context) => {
 
   if (publicPaths.has(path)) return context.next();
 
-  const settings = getSettings();
-  if (!settings) return new Response("Login service configuration is incomplete.", {
+  const configuration = getSettings();
+  if (!configuration.settings) return new Response(configuration.error, {
     status: 503,
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
   });
+  const settings = configuration.settings;
   if (!await isAuthenticated(request, settings.secret)) {
     const destination = `${path}${url.search}`;
     return new Response(null, {
