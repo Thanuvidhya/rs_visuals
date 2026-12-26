@@ -1,0 +1,153 @@
+const $ = id => document.getElementById(id);
+const cloud = `https://res.cloudinary.com/${CLOUD_NAME}/image`;
+const params = new URLSearchParams(location.search);
+const say = text => $("status").textContent = text;
+let folders = [], current;
+try { folders = JSON.parse(localStorage.getItem("folders")) || []; } catch {}
+const store = () => { try { localStorage.setItem("folders", JSON.stringify(folders)); } catch {} };
+
+function button(text, onClick, className = "") {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.className = className;
+  b.onclick = onClick;
+  return b;
+}
+
+function listFolders() {
+  $("folders").innerHTML = folders.length ? "" : "<p>No albums yet. Name one above to start.</p>";
+  for (const f of folders) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.append(button(f.name, () => openAlbum(f)), button("Remove from list", () => {
+      if (!confirm(`Remove "${f.name}" from your list? Photos stay in Cloudinary.`)) return;
+      folders = folders.filter(x => x.id !== f.id);
+      store();
+      listFolders();
+    }, "remove"));
+    $("folders").append(card);
+  }
+}
+
+async function showPhotos(id) {
+  $("gallery").innerHTML = "";
+  say("Loading photos…");
+  try {
+    const res = await fetch(`${cloud}/list/${encodeURIComponent(id)}.json?t=${Date.now()}`);
+    if (id !== current.id) return;
+    if (res.status === 404) return say("No photos in this album yet.");
+    if (res.status === 401) return say("Cloudinary blocks photo listings. Allow the Resource list delivery type in your Cloudinary security settings.");
+    if (!res.ok) throw new Error();
+    for (const p of (await res.json()).resources) {
+      const path = `v${p.version}/${p.public_id}.${p.format}`;
+      const img = new Image();
+      img.src = `${cloud}/upload/f_auto,q_auto,w_600,c_limit/${path}`;
+      img.alt = "Album photo";
+      img.loading = "lazy";
+      const tile = button("", () => {
+        $("big").src = `${cloud}/upload/f_auto,q_auto,w_1600,c_limit/${path}`;
+        $("save").href = `${cloud}/upload/fl_attachment/${path}`;
+        $("viewer").showModal();
+      });
+      tile.append(img);
+      $("gallery").append(tile);
+    }
+    say("");
+  } catch {
+    say("Photos could not load. Please try again.");
+  }
+}
+
+function openAlbum(folder) {
+  current = folder;
+  $("home").hidden = true;
+  $("album").hidden = false;
+  $("title").textContent = folder.name;
+  showPhotos(folder.id);
+}
+
+$("create").onclick = () => {
+  const name = $("name").value.trim();
+  if (!name) return $("name").focus();
+  const folder = { name, id: "f-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+  folders.push(folder);
+  store();
+  $("name").value = "";
+  listFolders();
+  openAlbum(folder);
+};
+
+$("back").onclick = () => {
+  $("album").hidden = true;
+  $("home").hidden = false;
+};
+
+const picked = () => {
+  const n = $("file").files.length;
+  $("picked").textContent = n ? `${n} photo(s) selected` : "Images up to 10 MB each";
+};
+$("file").onchange = picked;
+const drop = document.querySelector(".drop");
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => {
+  e.preventDefault();
+  drop.classList.remove("over");
+  $("file").files = e.dataTransfer.files;
+  picked();
+};
+
+$("upload").onclick = async () => {
+  const files = [...$("file").files], folder = current;
+  if (!files.length) return say("Choose your photos first.");
+  if (CLOUD_NAME.startsWith("YOUR_")) return say("Add your Cloudinary details in js/config.js first.");
+  if (files.some(f => !f.type.startsWith("image/") || f.size > 10 * 1024 * 1024))
+    return say("Use only images, each under 10 MB.");
+  $("upload").disabled = $("back").disabled = true;
+  try {
+    for (const [i, file] of files.entries()) {
+      say(`Uploading ${i + 1} of ${files.length}…`);
+      const data = new FormData();
+      data.append("file", file);
+      data.append("upload_preset", UPLOAD_PRESET);
+      data.append("tags", folder.id);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { method: "POST", body: data });
+      if (!res.ok) throw new Error((await res.json()).error?.message || "Upload failed");
+    }
+    $("file").value = "";
+    picked();
+    await showPhotos(folder.id);
+  } catch (err) {
+    say("Could not upload: " + err.message);
+  } finally {
+    $("upload").disabled = $("back").disabled = false;
+  }
+};
+
+$("make").onclick = () => {
+  const url = `${location.origin}${location.pathname}?folder=${current.id}&name=${encodeURIComponent(current.name)}`;
+  $("qr").innerHTML = "";
+  new QRCode($("qr"), { text: url, width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M });
+  const out = document.createElement("canvas");
+  out.width = out.height = 300;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, 300, 300);
+  ctx.drawImage($("qr").querySelector("canvas"), 20, 20);
+  $("download").href = out.toDataURL("image/png");
+  $("download").download = current.name + "-qr.png";
+  $("copy").textContent = "Copy link";
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(url); $("copy").textContent = "Link copied"; }
+    catch { prompt("Copy this link", url); }
+  };
+  $("qrBox").showModal();
+};
+
+document.querySelectorAll(".close").forEach(b => b.onclick = () => b.closest("dialog").close());
+
+// Visitors from a QR code see only the photos
+if (params.get("folder")) {
+  document.querySelectorAll(".owner").forEach(el => el.hidden = true);
+  openAlbum({ id: params.get("folder"), name: params.get("name") || "Photos" });
+} else listFolders();

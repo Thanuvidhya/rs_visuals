@@ -1,0 +1,37 @@
+:root { --bg:#0a0908; --panel:#17140f; --gold:#d4a853; --silver:#d9d6d0; --line:#3a3123; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--bg); color:var(--silver); font-family:Manrope,sans-serif; line-height:1.5; }
+header { display:flex; align-items:center; gap:14px; padding:14px 20px; border-bottom:1px solid var(--line); }
+header img { width:64px; height:64px; }
+header strong { display:block; font:600 1.8rem/1 'Cormorant Garamond',serif; color:var(--gold); }
+header span { font-size:.8rem; }
+main { max-width:960px; margin:auto; padding:24px 16px; }
+h1,h2 { font-family:'Cormorant Garamond',serif; color:var(--gold); margin:12px 0; }
+h1 { font-size:2.4rem; }
+.row { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
+.row > * { flex:1 1 180px; }
+input, button, .btn { font:700 1rem Manrope,sans-serif; padding:13px 18px; border-radius:8px; border:1px solid var(--line); }
+input { background:var(--panel); color:var(--silver); font-weight:400; }
+button, .btn { background:var(--gold); color:#14100a; border-color:var(--gold); cursor:pointer; text-align:center; text-decoration:none; }
+.ghost { background:transparent; color:var(--gold); }
+button:disabled { opacity:.5; cursor:wait; }
+:focus-visible { outline:3px solid var(--silver); outline-offset:2px; }
+#folders { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px; margin-top:20px; }
+.card { background:var(--panel); border:1px solid var(--line); border-top:3px solid var(--gold); border-radius:8px; padding:14px; display:grid; gap:8px; }
+.card button:first-child { background:none; border:0; color:var(--silver); font-size:1.2rem; text-align:left; padding:12px 0; overflow-wrap:anywhere; }
+.card .remove { background:none; border:0; color:#a89f8f; font-size:.8rem; padding:0; justify-self:end; }
+.drop { display:block; text-align:center; padding:34px 16px; border:2px dashed var(--gold); border-radius:10px; background:var(--panel); cursor:pointer; }
+.drop small { display:block; color:#a89f8f; }
+.drop.over { background:#2a2213; }
+#file { position:absolute; opacity:0; width:1px; height:1px; }
+.drop:has(+ #file:focus-visible) { outline:3px solid var(--silver); }
+#gallery { columns:3 220px; column-gap:12px; margin-top:16px; }
+#gallery button { display:block; width:100%; padding:0; margin:0 0 12px; border:0; background:none; }
+#gallery img { display:block; width:100%; border-radius:8px; }
+dialog { background:var(--panel); color:var(--silver); border:1px solid var(--gold); border-radius:12px; padding:20px; text-align:center; width:min(420px,92vw); }
+dialog::backdrop { background:rgba(0,0,0,.85); }
+dialog button, dialog .btn { display:block; width:100%; margin-top:10px; }
+#qr { background:#fff; padding:16px; display:inline-block; }
+#qr img, #qr canvas { max-width:100%; }
+#big { max-width:100%; max-height:65vh; }
