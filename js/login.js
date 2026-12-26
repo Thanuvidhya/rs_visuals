@@ -37,6 +37,16 @@ form.addEventListener("submit", async event => {
       status.textContent = result.error || "Sign-in failed. Please try again.";
       return;
     }
+    const session = await fetch("/auth/session?verify=1", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    if (!session.ok) {
+      const sessionResult = await session.json();
+      status.textContent = sessionResult.error || "Sign-in was accepted, but the session was not saved. Please try again.";
+      return;
+    }
+    window.alert("Login successful. Opening your albums.");
     location.replace(destination());
   } catch {
     status.textContent = "Could not reach the login service. Check your connection and try again.";
