@@ -75,13 +75,9 @@ async function createSession(secret) {
   return `${base64UrlEncode(payload)}.${base64UrlEncode(signature)}`;
 }
 
-async function isAuthenticated(request, secret) {
-  const cookieHeader = request.headers.get("cookie") || "";
-  const cookie = cookieHeader.split(";").map(part => part.trim())
-    .find(part => part.startsWith(`${cookieName}=`));
-  if (!cookie) return false;
-
-  const token = cookie.slice(cookieName.length + 1);
+async function isAuthenticated(context, secret) {
+  const token = context.cookies.get(cookieName)?.value;
+  if (!token) return false;
   const parts = token.split(".");
   if (parts.length !== 2) return false;
   try {
@@ -98,11 +94,6 @@ async function isAuthenticated(request, secret) {
 
 function sameOrigin(request, url) {
   return request.headers.get("origin") === url.origin;
-}
-
-function sessionCookie(token, url) {
-  const secure = url.protocol === "https:" ? "; Secure" : "";
-  return `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${sessionLifetime}${secure}`;
 }
 
 export default async (request, context) => {
@@ -133,24 +124,31 @@ export default async (request, context) => {
     }
 
     const token = await createSession(settings.secret);
-    return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(token, url) });
+    context.cookies.set({
+      name: cookieName,
+      value: token,
+      path: "/",
+      httpOnly: true,
+      sameSite: "strict",
+      secure: url.protocol === "https:",
+      maxAge: sessionLifetime
+    });
+    return json({ ok: true });
   }
 
   if (path === "/auth/session" && request.method === "GET") {
     const configuration = getSettings();
     if (!configuration.settings) return json({ error: configuration.error }, 503);
     const settings = configuration.settings;
-    return isAuthenticated(request, settings.secret)
+    return isAuthenticated(context, settings.secret)
       ? json({ authenticated: true })
       : json({ authenticated: false }, 401);
   }
 
   if (path === "/auth/logout" && request.method === "POST") {
     if (!sameOrigin(request, url)) return json({ error: "Request rejected." }, 403);
-    const secure = url.protocol === "https:" ? "; Secure" : "";
-    return json({ ok: true }, 200, {
-      "Set-Cookie": `${cookieName}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`
-    });
+    context.cookies.delete(cookieName);
+    return json({ ok: true });
   }
 
   if (publicPaths.has(path)) return context.next();
@@ -161,7 +159,7 @@ export default async (request, context) => {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
   });
   const settings = configuration.settings;
-  if (!await isAuthenticated(request, settings.secret)) {
+  if (!await isAuthenticated(context, settings.secret)) {
     const destination = `${path}${url.search}`;
     return new Response(null, {
       status: 302,
