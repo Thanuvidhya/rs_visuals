@@ -9,8 +9,7 @@ function destination() {
 
 fetch("/auth/session", { credentials: "same-origin" })
   .then(async response => {
-    if (response.ok) location.replace(destination());
-    else if (response.status !== 401) {
+    if (!response.ok && response.status !== 401) {
       const result = await response.json();
       status.textContent = result.error || "The login service is not configured. Please contact the site owner.";
     }
