@@ -3,8 +3,9 @@ const status = document.getElementById("loginStatus");
 const submit = form.querySelector('button[type="submit"]');
 
 function destination() {
-  const next = new URLSearchParams(location.search).get("next") || "/";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const next = new URLSearchParams(location.search).get("next") || "/index.html";
+  if (!next.startsWith("/") || next.startsWith("//") || next === "/") return "/index.html";
+  return next;
 }
 
 fetch("/auth/session", { credentials: "same-origin" })

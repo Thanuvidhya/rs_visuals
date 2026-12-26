@@ -75,8 +75,18 @@ async function createSession(secret) {
   return `${base64UrlEncode(payload)}.${base64UrlEncode(signature)}`;
 }
 
-async function isAuthenticated(context, secret) {
-  const token = context.cookies.get(cookieName)?.value;
+function getSessionToken(request, context) {
+  const cookie = context.cookies.get(cookieName);
+  if (cookie?.value) return cookie.value;
+
+  const header = request.headers.get("cookie") || "";
+  const entry = header.split(";").map(part => part.trim())
+    .find(part => part.startsWith(`${cookieName}=`));
+  return entry?.slice(cookieName.length + 1);
+}
+
+async function isAuthenticated(request, context, secret) {
+  const token = getSessionToken(request, context);
   if (!token) return false;
   const parts = token.split(".");
   if (parts.length !== 2) return false;
@@ -140,7 +150,7 @@ export default async (request, context) => {
     const configuration = getSettings();
     if (!configuration.settings) return json({ error: configuration.error }, 503);
     const settings = configuration.settings;
-    return isAuthenticated(context, settings.secret)
+    return isAuthenticated(request, context, settings.secret)
       ? json({ authenticated: true })
       : json({ authenticated: false }, 401);
   }
@@ -159,7 +169,7 @@ export default async (request, context) => {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
   });
   const settings = configuration.settings;
-  if (!await isAuthenticated(context, settings.secret)) {
+  if (!await isAuthenticated(request, context, settings.secret)) {
     const destination = `${path}${url.search}`;
     return new Response(null, {
       status: 302,
