@@ -150,4 +150,8 @@ document.querySelectorAll(".close").forEach(b => b.onclick = () => b.closest("di
 if (params.get("folder")) {
   document.querySelectorAll(".owner").forEach(el => el.hidden = true);
   openAlbum({ id: params.get("folder"), name: params.get("name") || "Photos" });
-} else listFolders();
+} else {
+  const defaultAlbum = folders.find(folder => folder.name.trim().toLowerCase() === "rs");
+  if (defaultAlbum) openAlbum(defaultAlbum);
+  else listFolders();
+}

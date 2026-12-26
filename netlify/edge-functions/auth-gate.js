@@ -1,5 +1,5 @@
 const encoder = new TextEncoder();
-const cookieName = "gallery_session";
+const cookieName = "__Host-gallery_session";
 const sessionLifetime = 12 * 60 * 60;
 const publicPaths = new Set([
   "/login.html",
@@ -130,7 +130,7 @@ export default async (request, context) => {
       path: "/",
       httpOnly: true,
       sameSite: "strict",
-      secure: url.protocol === "https:",
+      secure: true,
       maxAge: sessionLifetime
     });
     return json({ ok: true });
@@ -147,7 +147,7 @@ export default async (request, context) => {
 
   if (path === "/auth/logout" && request.method === "POST") {
     if (!sameOrigin(request, url)) return json({ error: "Request rejected." }, 403);
-    await context.cookies.delete(cookieName);
+    await context.cookies.delete({ name: cookieName, path: "/" });
     return json({ ok: true });
   }
 

@@ -14,3 +14,5 @@ There is no public sign-up. In Netlify, add these environment variables with the
 - `SESSION_SECRET`: a random secret of at least 32 characters
 
 Do not put these values in the source files or `netlify.toml`. Change any password that has been shared in chat. The login gate protects the gallery site routes; Cloudinary assets may still be publicly accessible by direct URL. For private photos, Cloudinary delivery and listing must also be changed to authenticated/signed access.
+
+After sign-in, the app opens the locally saved album named `Rs` when available; otherwise it shows the album list. QR links continue to open their requested album.
