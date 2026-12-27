@@ -4,7 +4,7 @@ const params = new URLSearchParams(location.search);
 const say = text => $("status").textContent = text;
 let folders = [], current;
 const deleteTokens = new Map();
-const watermarkPhone = "+91 93636 22158";
+const watermarkPhone = "93636 22158";
 let watermarkedDownloadUrl = null;
 let watermarkedFilename = "";
 let downloadPreparation = 0;
@@ -80,15 +80,18 @@ async function prepareWatermarkedDownload(path) {
     const panelX = canvas.width - margin - panelWidth;
     const panelY = canvas.height - margin - panelHeight;
 
-    context.fillStyle = "rgba(10, 9, 8, 0.78)";
-    context.fillRect(panelX, panelY, panelWidth, panelHeight);
-    context.strokeStyle = "#d4a853";
-    context.lineWidth = Math.max(2, Math.round(minDimension * 0.001));
-    context.strokeRect(panelX, panelY, panelWidth, panelHeight);
     context.drawImage(logo, panelX + (panelWidth - logoSize) / 2, panelY + padding, logoSize, logoSize);
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillStyle = "#f2d080";
+    context.lineJoin = "round";
+    context.lineWidth = Math.max(2, Math.round(fontSize * 0.05));
+    context.strokeStyle = "rgba(0, 0, 0, 0.85)";
+    context.strokeText(
+      watermarkPhone,
+      panelX + panelWidth / 2,
+      panelY + padding + logoSize + gap + fontSize * 0.65
+    );
     context.fillText(
       watermarkPhone,
       panelX + panelWidth / 2,

@@ -19,4 +19,4 @@ After sign-in, the app opens the locally saved album named `Rs` when available; 
 
 Newly uploaded photos can be deleted from the current page while Cloudinary's temporary delete token is valid (about 10 minutes). Older photos need to be deleted through Cloudinary.
 
-The gallery's **Save photo** button places the circular logo above the phone number in a watermark at the bottom-right of the downloaded image. Direct Cloudinary image URLs may still provide the original without this watermark.
+The gallery's **Save photo** button places the circular logo above the phone number, without a rectangular background, at the bottom-right of the downloaded image. Direct Cloudinary image URLs may still provide the original without this watermark.
