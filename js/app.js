@@ -64,7 +64,7 @@ async function prepareWatermarkedDownload(path) {
     const padding = Math.max(10, Math.round(minDimension * 0.012));
     const maxPanelWidth = canvas.width - margin * 2;
     const maxTextWidth = maxPanelWidth - padding * 2;
-    let fontSize = Math.max(10, Math.round(minDimension * 0.03));
+    let fontSize = Math.max(10, Math.round(minDimension * 0.025));
     context.font = `600 ${fontSize}px Arial, sans-serif`;
     while (context.measureText(watermarkPhone).width > maxTextWidth && fontSize > 10) {
       fontSize--;
