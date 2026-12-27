@@ -4,6 +4,10 @@ const params = new URLSearchParams(location.search);
 const say = text => $("status").textContent = text;
 let folders = [], current;
 const deleteTokens = new Map();
+const watermarkPhone = "+91 93636 22158";
+let watermarkedDownloadUrl = null;
+let watermarkedFilename = "";
+let downloadPreparation = 0;
 try { folders = JSON.parse(localStorage.getItem("folders")) || []; } catch {}
 const store = () => { try { localStorage.setItem("folders", JSON.stringify(folders)); } catch {} };
 
@@ -13,6 +17,98 @@ function button(text, onClick, className = "") {
   b.className = className;
   b.onclick = onClick;
   return b;
+}
+
+function clearWatermarkedDownload() {
+  downloadPreparation++;
+  if (watermarkedDownloadUrl) URL.revokeObjectURL(watermarkedDownloadUrl);
+  watermarkedDownloadUrl = null;
+  watermarkedFilename = "";
+}
+
+function loadImage(src, crossOrigin = false) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    if (crossOrigin) image.crossOrigin = "anonymous";
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Could not load the photo or watermark logo."));
+    image.src = src;
+  });
+}
+
+async function prepareWatermarkedDownload(path) {
+  clearWatermarkedDownload();
+  const preparation = downloadPreparation;
+  const save = $("save");
+  const saveStatus = $("saveStatus");
+  save.disabled = true;
+  save.textContent = "Preparing download…";
+  saveStatus.textContent = "Adding your logo and phone number…";
+
+  try {
+    const [photo, logo] = await Promise.all([
+      loadImage(`${cloud}/upload/${path}`, true),
+      loadImage(new URL("images/watermark-logo.png", location.href).href)
+    ]);
+    if (preparation !== downloadPreparation) return;
+
+    const canvas = document.createElement("canvas");
+    const footerHeight = Math.max(96, Math.round(Math.min(photo.naturalWidth, photo.naturalHeight) * 0.1));
+    canvas.width = photo.naturalWidth;
+    canvas.height = photo.naturalHeight + footerHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser cannot create the watermarked image.");
+
+    context.drawImage(photo, 0, 0);
+    context.fillStyle = "#0a0908";
+    context.fillRect(0, photo.naturalHeight, canvas.width, footerHeight);
+    context.fillStyle = "#d4a853";
+    context.fillRect(0, photo.naturalHeight, canvas.width, 4);
+
+    const padding = Math.max(12, Math.round(canvas.width * 0.025));
+    const logoSize = Math.min(Math.round(footerHeight * 0.76), Math.round(canvas.width * 0.22));
+    context.drawImage(
+      logo,
+      padding,
+      photo.naturalHeight + (footerHeight - logoSize) / 2,
+      logoSize,
+      logoSize
+    );
+
+    const textWidth = canvas.width - padding * 2 - logoSize - padding;
+    let fontSize = Math.max(10, Math.min(Math.round(footerHeight * 0.38), Math.round(canvas.width * 0.08)));
+    context.font = `600 ${fontSize}px Arial, sans-serif`;
+    while (context.measureText(watermarkPhone).width > textWidth && fontSize > 10) {
+      fontSize--;
+      context.font = `600 ${fontSize}px Arial, sans-serif`;
+    }
+    if (context.measureText(watermarkPhone).width > textWidth) {
+      throw new Error("This photo is too narrow to fit the watermark.");
+    }
+    context.textAlign = "right";
+    context.textBaseline = "middle";
+    context.fillStyle = "#f2d080";
+    context.fillText(watermarkPhone, canvas.width - padding, photo.naturalHeight + footerHeight / 2);
+
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        result => result ? resolve(result) : reject(new Error("Could not create the watermarked image.")),
+        "image/jpeg",
+        0.94
+      );
+    });
+    if (preparation !== downloadPreparation) return;
+
+    watermarkedDownloadUrl = URL.createObjectURL(blob);
+    watermarkedFilename = `${path.split("/").pop().replace(/\.[^.]+$/, "")}-watermarked.jpg`;
+    save.disabled = false;
+    save.textContent = "Save photo";
+    saveStatus.textContent = "Your logo and phone number will be included at the bottom.";
+  } catch (error) {
+    if (preparation !== downloadPreparation) return;
+    saveStatus.textContent = "Could not prepare the watermarked download: " + error.message;
+    save.textContent = "Download unavailable";
+  }
 }
 
 async function deletePhoto(photo, session) {
@@ -80,8 +176,9 @@ async function showPhotos(id) {
       tile.className = "photo";
       const preview = button("", () => {
         $("big").src = `${cloud}/upload/f_auto,q_auto,w_1600,c_limit/${path}`;
-        $("save").href = `${cloud}/upload/fl_attachment/${path}`;
+        $("saveStatus").textContent = "";
         $("viewer").showModal();
+        prepareWatermarkedDownload(path);
       }, "photo-preview");
       preview.append(img);
       tile.append(preview);
@@ -198,6 +295,16 @@ $("make").onclick = () => {
 };
 
 document.querySelectorAll(".close").forEach(b => b.onclick = () => b.closest("dialog").close());
+$("viewer").addEventListener("close", clearWatermarkedDownload);
+$("save").onclick = () => {
+  if (!watermarkedDownloadUrl) return;
+  const link = document.createElement("a");
+  link.href = watermarkedDownloadUrl;
+  link.download = watermarkedFilename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+};
 
 // Visitors from a QR code see only the photos
 if (params.get("folder")) {

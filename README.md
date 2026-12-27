@@ -18,3 +18,5 @@ Do not put these values in the source files or `netlify.toml`. Change any passwo
 After sign-in, the app opens the locally saved album named `Rs` when available; otherwise it shows the album list. QR links continue to open their requested album.
 
 Newly uploaded photos can be deleted from the current page while Cloudinary's temporary delete token is valid (about 10 minutes). Older photos need to be deleted through Cloudinary.
+
+The gallery's **Save photo** button adds the circular logo and phone number to a footer on the downloaded image. Direct Cloudinary image URLs may still provide the original without this watermark.
