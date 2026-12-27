@@ -83,10 +83,10 @@ async function prepareWatermarkedDownload(path) {
     context.drawImage(logo, panelX + (panelWidth - logoSize) / 2, panelY + padding, logoSize, logoSize);
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillStyle = "#f2d080";
+    context.fillStyle = "#fff0bd";
     context.lineJoin = "round";
-    context.lineWidth = Math.max(2, Math.round(fontSize * 0.05));
-    context.strokeStyle = "rgba(0, 0, 0, 0.85)";
+    context.lineWidth = Math.max(1, Math.round(fontSize * 0.035));
+    context.strokeStyle = "rgba(0, 0, 0, 0.65)";
     context.strokeText(
       watermarkPhone,
       panelX + panelWidth / 2,
