@@ -3,6 +3,7 @@ const cloud = `https://res.cloudinary.com/${CLOUD_NAME}/image`;
 const params = new URLSearchParams(location.search);
 const say = text => $("status").textContent = text;
 let folders = [], current;
+const deleteTokens = new Map();
 try { folders = JSON.parse(localStorage.getItem("folders")) || []; } catch {}
 const store = () => { try { localStorage.setItem("folders", JSON.stringify(folders)); } catch {} };
 
@@ -12,6 +13,34 @@ function button(text, onClick, className = "") {
   b.className = className;
   b.onclick = onClick;
   return b;
+}
+
+async function deletePhoto(photo, session) {
+  if (session.expiresAt <= Date.now()) {
+    deleteTokens.delete(photo.public_id);
+    if (await showPhotos(current.id)) {
+      say("The delete option expired. Delete tokens are available for a limited time after upload.");
+    }
+    return;
+  }
+  if (!confirm(`Delete "${photo.public_id}" from Cloudinary? This cannot be undone.`)) return;
+
+  try {
+    const data = new FormData();
+    data.append("token", session.token);
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/delete_by_token`, {
+      method: "POST",
+      body: data
+    });
+    const result = await response.json();
+    if (!response.ok || result.result !== "ok") {
+      throw new Error(result.error?.message || "Cloudinary could not delete this photo.");
+    }
+    deleteTokens.delete(photo.public_id);
+    if (await showPhotos(current.id)) say("Photo deleted.");
+  } catch (err) {
+    say("Could not delete photo: " + err.message);
+  }
 }
 
 function listFolders() {
@@ -35,7 +64,10 @@ async function showPhotos(id) {
   try {
     const res = await fetch(`${cloud}/list/${encodeURIComponent(id)}.json?t=${Date.now()}`);
     if (id !== current.id) return;
-    if (res.status === 404) return say("No photos in this album yet.");
+    if (res.status === 404) {
+      say("No photos in this album yet.");
+      return true;
+    }
     if (res.status === 401) return say("Cloudinary blocks photo listings. Allow the Resource list delivery type in your Cloudinary security settings.");
     if (!res.ok) throw new Error();
     for (const p of (await res.json()).resources) {
@@ -44,17 +76,26 @@ async function showPhotos(id) {
       img.src = `${cloud}/upload/f_auto,q_auto,w_600,c_limit/${path}`;
       img.alt = "Album photo";
       img.loading = "lazy";
-      const tile = button("", () => {
+      const tile = document.createElement("div");
+      tile.className = "photo";
+      const preview = button("", () => {
         $("big").src = `${cloud}/upload/f_auto,q_auto,w_1600,c_limit/${path}`;
         $("save").href = `${cloud}/upload/fl_attachment/${path}`;
         $("viewer").showModal();
-      });
-      tile.append(img);
+      }, "photo-preview");
+      preview.append(img);
+      tile.append(preview);
+      const session = deleteTokens.get(p.public_id);
+      if (!params.get("folder") && session) {
+        tile.append(button("Delete photo", () => deletePhoto(p, session), "photo-delete"));
+      }
       $("gallery").append(tile);
     }
     say("");
+    return true;
   } catch {
     say("Photos could not load. Please try again.");
+    return false;
   }
 }
 
@@ -104,6 +145,7 @@ $("upload").onclick = async () => {
   if (files.some(f => !f.type.startsWith("image/") || f.size > 10 * 1024 * 1024))
     return say("Use only images, each under 10 MB.");
   $("upload").disabled = $("back").disabled = true;
+  let missingDeleteToken = false;
   try {
     for (const [i, file] of files.entries()) {
       say(`Uploading ${i + 1} of ${files.length}…`);
@@ -112,11 +154,22 @@ $("upload").onclick = async () => {
       data.append("upload_preset", UPLOAD_PRESET);
       data.append("tags", folder.id);
       const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, { method: "POST", body: data });
-      if (!res.ok) throw new Error((await res.json()).error?.message || "Upload failed");
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error?.message || "Upload failed");
+      if (result.delete_token && result.public_id) {
+        deleteTokens.set(result.public_id, {
+          token: result.delete_token,
+          expiresAt: Date.now() + 10 * 60 * 1000
+        });
+      } else {
+        missingDeleteToken = true;
+      }
     }
     $("file").value = "";
     picked();
     await showPhotos(folder.id);
+    if (missingDeleteToken) say("Uploaded, but Cloudinary did not provide a temporary delete token for every photo.");
+    else say("Photos uploaded. Delete them from this page within 10 minutes.");
   } catch (err) {
     say("Could not upload: " + err.message);
   } finally {

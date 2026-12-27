@@ -28,8 +28,10 @@ button:disabled { opacity:.5; cursor:wait; }
 #file { position:absolute; opacity:0; width:1px; height:1px; }
 .drop:has(+ #file:focus-visible) { outline:3px solid var(--silver); }
 #gallery { columns:3 220px; column-gap:12px; margin-top:16px; }
-#gallery button { display:block; width:100%; padding:0; margin:0 0 12px; border:0; background:none; }
+.photo { break-inside:avoid; margin:0 0 12px; }
+#gallery .photo-preview { display:block; width:100%; padding:0; margin:0; border:0; background:none; }
 #gallery img { display:block; width:100%; border-radius:8px; }
+#gallery .photo-delete { display:block; width:100%; margin-top:6px; padding:8px 12px; border-color:var(--line); background:var(--panel); color:var(--gold); }
 dialog { background:var(--panel); color:var(--silver); border:1px solid var(--gold); border-radius:12px; padding:20px; text-align:center; width:min(420px,92vw); }
 dialog::backdrop { background:rgba(0,0,0,.85); }
 dialog button, dialog .btn { display:block; width:100%; margin-top:10px; }
