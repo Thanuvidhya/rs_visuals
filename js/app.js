@@ -53,42 +53,47 @@ async function prepareWatermarkedDownload(path) {
     if (preparation !== downloadPreparation) return;
 
     const canvas = document.createElement("canvas");
-    const footerHeight = Math.max(96, Math.round(Math.min(photo.naturalWidth, photo.naturalHeight) * 0.1));
     canvas.width = photo.naturalWidth;
-    canvas.height = photo.naturalHeight + footerHeight;
+    canvas.height = photo.naturalHeight;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("This browser cannot create the watermarked image.");
 
     context.drawImage(photo, 0, 0);
-    context.fillStyle = "#0a0908";
-    context.fillRect(0, photo.naturalHeight, canvas.width, footerHeight);
-    context.fillStyle = "#d4a853";
-    context.fillRect(0, photo.naturalHeight, canvas.width, 4);
-
-    const padding = Math.max(12, Math.round(canvas.width * 0.025));
-    const logoSize = Math.min(Math.round(footerHeight * 0.76), Math.round(canvas.width * 0.22));
-    context.drawImage(
-      logo,
-      padding,
-      photo.naturalHeight + (footerHeight - logoSize) / 2,
-      logoSize,
-      logoSize
-    );
-
-    const textWidth = canvas.width - padding * 2 - logoSize - padding;
-    let fontSize = Math.max(10, Math.min(Math.round(footerHeight * 0.38), Math.round(canvas.width * 0.08)));
+    const minDimension = Math.min(canvas.width, canvas.height);
+    const margin = Math.max(10, Math.round(minDimension * 0.02));
+    const padding = Math.max(10, Math.round(minDimension * 0.012));
+    const maxPanelWidth = canvas.width - margin * 2;
+    const maxTextWidth = maxPanelWidth - padding * 2;
+    let fontSize = Math.max(10, Math.round(minDimension * 0.03));
     context.font = `600 ${fontSize}px Arial, sans-serif`;
-    while (context.measureText(watermarkPhone).width > textWidth && fontSize > 10) {
+    while (context.measureText(watermarkPhone).width > maxTextWidth && fontSize > 10) {
       fontSize--;
       context.font = `600 ${fontSize}px Arial, sans-serif`;
     }
-    if (context.measureText(watermarkPhone).width > textWidth) {
-      throw new Error("This photo is too narrow to fit the watermark.");
-    }
-    context.textAlign = "right";
+    const textWidth = context.measureText(watermarkPhone).width;
+    if (textWidth > maxTextWidth) throw new Error("This photo is too narrow to fit the watermark.");
+
+    const logoSize = Math.min(Math.round(minDimension * 0.075), maxPanelWidth - padding * 2);
+    const gap = Math.max(8, Math.round(minDimension * 0.01));
+    const panelWidth = Math.max(logoSize, textWidth) + padding * 2;
+    const panelHeight = logoSize + gap + Math.round(fontSize * 1.3) + padding * 2;
+    const panelX = canvas.width - margin - panelWidth;
+    const panelY = canvas.height - margin - panelHeight;
+
+    context.fillStyle = "rgba(10, 9, 8, 0.78)";
+    context.fillRect(panelX, panelY, panelWidth, panelHeight);
+    context.strokeStyle = "#d4a853";
+    context.lineWidth = Math.max(2, Math.round(minDimension * 0.001));
+    context.strokeRect(panelX, panelY, panelWidth, panelHeight);
+    context.drawImage(logo, panelX + (panelWidth - logoSize) / 2, panelY + padding, logoSize, logoSize);
+    context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillStyle = "#f2d080";
-    context.fillText(watermarkPhone, canvas.width - padding, photo.naturalHeight + footerHeight / 2);
+    context.fillText(
+      watermarkPhone,
+      panelX + panelWidth / 2,
+      panelY + padding + logoSize + gap + fontSize * 0.65
+    );
 
     const blob = await new Promise((resolve, reject) => {
       canvas.toBlob(
@@ -103,7 +108,7 @@ async function prepareWatermarkedDownload(path) {
     watermarkedFilename = `${path.split("/").pop().replace(/\.[^.]+$/, "")}-watermarked.jpg`;
     save.disabled = false;
     save.textContent = "Save photo";
-    saveStatus.textContent = "Your logo and phone number will be included at the bottom.";
+    saveStatus.textContent = "Your logo and phone number will appear on the photo at the bottom-right.";
   } catch (error) {
     if (preparation !== downloadPreparation) return;
     saveStatus.textContent = "Could not prepare the watermarked download: " + error.message;
