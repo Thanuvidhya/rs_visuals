@@ -86,7 +86,7 @@ async function prepareWatermarkedDownload(path) {
     context.fillStyle = "#fff0bd";
     context.lineJoin = "round";
     context.lineWidth = Math.max(1, Math.round(fontSize * 0.035));
-    context.strokeStyle = "rgba(0, 0, 0, 0.65)";
+    context.strokeStyle = "#4a300c";
     context.strokeText(
       watermarkPhone,
       panelX + panelWidth / 2,
